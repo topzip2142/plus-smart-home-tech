@@ -52,7 +52,7 @@ class GatewaySecurityConfigTest {
 
     @Test
     void productWrite_withAdminCredentials_passesSecurity() {
-        webTestClient.get().uri("/api/orders")
+        webTestClient.patch().uri("/api/products/1")
                 .header(HttpHeaders.AUTHORIZATION, basic("anna", "anna"))
                 .exchange()
                 .expectStatus().isOk();
@@ -75,6 +75,21 @@ class GatewaySecurityConfigTest {
                 .expectStatus().isOk();
     }
 
+    @Test
+    void ordersByEmail_withUserCredentials_passesSecurity() {
+        webTestClient.get().uri("/api/orders/by-email?email=ivan@example.com")
+                .header(HttpHeaders.AUTHORIZATION, basic("ivan", "ivan"))
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void ordersByEmail_withoutCredentials_isUnauthorized() {
+        webTestClient.get().uri("/api/orders/by-email?email=ivan@example.com")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
     private String basic(String username, String password) {
         String value = username + ":" + password;
         return "Basic " + Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
@@ -85,7 +100,8 @@ class GatewaySecurityConfigTest {
 
         @Bean
         RouterFunction<ServerResponse> testBackendRoutes() {
-            return route(path("/test-backend"), request -> ServerResponse.ok().build());
+            return route(path("/test-backend"), request -> ServerResponse.ok().build())
+                    .andRoute(path("/api/products/**"), request -> ServerResponse.ok().build());
         }
 
         @Bean
