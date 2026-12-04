@@ -90,6 +90,98 @@ class GatewaySecurityConfigTest {
                 .expectStatus().isUnauthorized();
     }
 
+    @Test
+    void orderCreate_withUserCredentials_passesSecurity() {
+        webTestClient.post().uri("/api/orders")
+                .header(HttpHeaders.AUTHORIZATION, basic("ivan", "ivan"))
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void ordersList_withUserCredentials_isForbidden() {
+        webTestClient.get().uri("/api/orders")
+                .header(HttpHeaders.AUTHORIZATION, basic("ivan", "ivan"))
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void ordersList_withAdminCredentials_passesSecurity() {
+        webTestClient.get().uri("/api/orders")
+                .header(HttpHeaders.AUTHORIZATION, basic("anna", "anna"))
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void ordersList_withoutCredentials_isUnauthorized() {
+        webTestClient.get().uri("/api/orders")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void ordersByEmail_withAdminCredentials_isForbidden() {
+        webTestClient.get().uri("/api/orders/by-email?email=ivan@example.com")
+                .header(HttpHeaders.AUTHORIZATION, basic("anna", "anna"))
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void orderGetById_withUserCredentials_passesSecurity() {
+        webTestClient.get().uri("/api/orders/42")
+                .header(HttpHeaders.AUTHORIZATION, basic("ivan", "ivan"))
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void orderGetById_withoutCredentials_isUnauthorized() {
+        webTestClient.get().uri("/api/orders/42")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void categoriesGet_isPublic() {
+        webTestClient.get().uri("/api/categories")
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void inventoryGet_isPublic() {
+        webTestClient.get().uri("/api/inventory")
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void categoryWrite_withUserCredentials_isForbidden() {
+        webTestClient.post().uri("/api/categories")
+                .header(HttpHeaders.AUTHORIZATION, basic("ivan", "ivan"))
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void inventoryWrite_withUserCredentials_isForbidden() {
+        webTestClient.put().uri("/api/inventory/1")
+                .header(HttpHeaders.AUTHORIZATION, basic("ivan", "ivan"))
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void unknownRoute_anonymous_isForbidden() {
+        webTestClient.get().uri("/api/unknown")
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+
     private String basic(String username, String password) {
         String value = username + ":" + password;
         return "Basic " + Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
@@ -101,7 +193,13 @@ class GatewaySecurityConfigTest {
         @Bean
         RouterFunction<ServerResponse> testBackendRoutes() {
             return route(path("/test-backend"), request -> ServerResponse.ok().build())
-                    .andRoute(path("/api/products/**"), request -> ServerResponse.ok().build());
+                    .andRoute(path("/api/products/**"), request -> ServerResponse.ok().build())
+                    .andRoute(path("/api/orders/**"), request -> ServerResponse.ok().build())
+                    .andRoute(path("/api/orders"), request -> ServerResponse.ok().build())
+                    .andRoute(path("/api/categories/**"), request -> ServerResponse.ok().build())
+                    .andRoute(path("/api/categories"), request -> ServerResponse.ok().build())
+                    .andRoute(path("/api/inventory/**"), request -> ServerResponse.ok().build())
+                    .andRoute(path("/api/inventory"), request -> ServerResponse.ok().build());
         }
 
         @Bean
